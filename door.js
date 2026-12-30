@@ -1,12 +1,14 @@
-/* The lock. The files behind this page are encrypted; the key is made from the username and password in this browser and is never sent anywhere. */
-import bottle from "./bottle.js?v=47cb3f8432";
-const LOCK = {"salt":"F3vA5m9N0+ZwM1xFeDETPQ==","cost":{"parallelism":1,"iterations":3,"memorySize":131072},"app":{"file":"fe33220aebd838bd.bin","size":49335},"data":{"file":"305e3918ccd072b0.bin","size":1811277}};
+/* The lock. The files behind this page are encrypted; the key is made from the username and password in this browser and is never sent anywhere.
+   Ask is answered by the app's server: it gets a proof worked out from the key, from which neither the key nor the password can be found. */
+import bottle from "./bottle.js?v=f2bc3c297c";
+const LOCK = {"salt":"F3vA5m9N0+ZwM1xFeDETPQ==","cost":{"parallelism":1,"iterations":3,"memorySize":131072},"app":{"file":"3fb79d7776722d4a.bin","size":51286},"data":{"file":"967b227b7607e507.bin","size":1811277}};
+const SERVER = "https://shouldcost.fuos.ai/public/"; // where Ask is answered; empty: this copy has no Ask
 const $ = (s) => document.querySelector(s), KEEP = "scs-key", WORK = "scs-work", text = new TextEncoder(), told = (t, no) => { $("#told").textContent = t; $("#told").classList.toggle("no", !!no); };
 const b64 = (a) => btoa(String.fromCharCode(...a)), raw = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const pot = (box, k) => { try { return k === undefined ? box.getItem(KEEP) : k ? box.setItem(KEEP, k) : box.removeItem(KEEP); } catch { return null; } };
 const stage = bottle($("#bottle"), $("#tags"), $(".floor"));
 
-const makeKey = (user, pass) => new Promise((ok, no) => { const w = new Worker("kdf.js?v=47cb3f8432"); w.onmessage = ({ data }) => { w.terminate(); data.key ? ok(data.key) : no(Error(data.error)); }; w.onerror = (e) => { w.terminate(); no(Error(e.message || "The key could not be made.")); }; w.postMessage({ secret: JSON.stringify([user.trim().toLowerCase(), pass]), salt: raw(LOCK.salt), cost: LOCK.cost }); });
+const makeKey = (user, pass) => new Promise((ok, no) => { const w = new Worker("kdf.js?v=f2bc3c297c"); w.onmessage = ({ data }) => { w.terminate(); data.key ? ok(data.key) : no(Error(data.error)); }; w.onerror = (e) => { w.terminate(); no(Error(e.message || "The key could not be made.")); }; w.postMessage({ secret: JSON.stringify([user.trim().toLowerCase(), pass]), salt: raw(LOCK.salt), cost: LOCK.cost }); });
 const use = (key) => crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt", "decrypt"]);
 const plain = (key, name, box) => crypto.subtle.decrypt({ name: "AES-GCM", iv: box.slice(0, 12), additionalData: text.encode(name) }, key, box.slice(12));
 const gunzip = (buf) => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
@@ -27,8 +29,10 @@ async function enter(bytes) {
   const url = {}, module = (name) => { let s = app.files[name]; for (const [k, v] of Object.entries(url)) s = s.replaceAll(`"./${k}"`, `"${v}"`); url[name] = URL.createObjectURL(new Blob([s], { type: "text/javascript" })); };
   ["engine.js", "server.js", "live.js", "desk.js", "app.js"].forEach(module);
   const answer = (await import(url["server.js"])).default(data, kept, save), real = window.fetch.bind(window);
-  window.fetch = (path, opt) => typeof path === "string" && path.startsWith("api/") ? answer(path.slice(4), opt) : real(path, opt);
-  window.scsWeb = { saved: data.saved, lock() { pot(sessionStorage, ""); location.href = location.pathname; } };
+  const sign = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), proof = [...new Uint8Array(await crypto.subtle.sign("HMAC", sign, text.encode("should-cost ask 1")))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const far = async (path, opt = {}) => { try { return await real(SERVER + path, { ...opt, headers: { ...opt.headers, Authorization: "Bearer " + proof }, credentials: "omit", cache: "no-store" }); } catch { return new Response(JSON.stringify({ detail: "Ask cannot be reached now. The rest of this copy works without it." }), { status: 503 }); } };
+  window.fetch = (path, opt) => typeof path !== "string" || !path.startsWith("api/") ? real(path, opt) : SERVER && /^api\/(ask|tables)\b/.test(path) ? far(path.slice(4), opt) : answer(path.slice(4), opt);
+  window.scsWeb = { ask: !!SERVER, saved: data.saved, lock() { pot(sessionStorage, ""); location.href = location.pathname; } };
   document.addEventListener("click", async (e) => {
     const a = e.target.closest?.('a[href^="api/"]'), m = a && /^api\/models\/(\d+)\/original$/.exec(a.getAttribute("href")); if (!a) return; e.preventDefault(); const f = m && app.originals[m[1]]; if (!f) return;
     const was = a.textContent; a.textContent = "Unlocking";
