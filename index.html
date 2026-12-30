@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Should-Cost Sentinel</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/Fraunces-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="door.css?v=47cb3f8432" id="door-look">
+</head>
+<body>
+<main class="door">
+  <section class="say">
+    <p class="name">Should-Cost Sentinel</p>
+    <h1>What should it cost?</h1>
+    <p class="lead">Every pack is a stack of costs. Sentinel takes it apart layer by layer and shows what each one should be, down to the cell it came from.</p>
+    <form id="form" autocomplete="on">
+      <label>Username<input id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+      <label>Password<input id="pass" name="password" type="password" autocomplete="current-password" required></label>
+      <button id="open">Open</button>
+      <p id="told" role="status" aria-live="polite"></p>
+    </form>
+    <noscript><p>This page needs JavaScript to unlock.</p></noscript>
+  </section>
+  <section class="show" aria-hidden="true"><div class="floor"></div><canvas id="bottle"></canvas><div id="tags"></div></section>
+</main>
+<script type="module" src="door.js?v=47cb3f8432"></script>
+</body>
+</html>
